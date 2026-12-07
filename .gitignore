@@ -1,1 +1,26 @@
 
+# NetBeans (Ant)
+nbproject/private/
+build/
+dist/
+nbbuild/
+nbdist/
+
+# Java compilado
+*.class
+*.war
+*.ear
+hs_err_pid*
+
+# Logs
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secretos y configuración local
+.env
+*.key
+*.pem
