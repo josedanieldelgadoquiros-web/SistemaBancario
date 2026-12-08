@@ -9,5 +9,7 @@ package modelo;
  * @author MarcoR
  */
 public enum TipoOperacion {
-    
+    DEPOSITO,
+    RETIRO,
+    TRANSFERENCIA
 }
