@@ -16,8 +16,24 @@ public class FrmPrincipal extends javax.swing.JFrame {
      * Creates new form FrmPrincipal
      */
     public FrmPrincipal() {
-        initComponents();
-    }
+    initComponents();
+
+    jTabbedPane1.addChangeListener(e -> {
+        int pestana = jTabbedPane1.getSelectedIndex();
+
+        if (pestana == 0) {
+            panelClientes1.cargarClientes();
+        } else if (pestana == 1) {
+            panelCuentas1.cargarClientes();
+        } else if (pestana == 2) {
+            panelHistorial1.cargarMovimientos("");
+        } else if (pestana == 3) {
+            panelOperaciones1.cargarCuentas();
+        }
+    });
+}
+    
+    
 
     /**
      * This method is called from within the constructor to initialize the form.
