@@ -85,8 +85,8 @@ public class TrabajadorBancario implements Runnable {
             return true;
         }
 
-        inicio.countDown();
         try {
+            inicio.countDown();
             if (!inicio.await(5, TimeUnit.SECONDS)) {
                 solicitud.setEstado(SolicitudOperacion.ESTADO_ERROR);
                 solicitud.setResultado("No fue posible coordinar el inicio de los hilos.");

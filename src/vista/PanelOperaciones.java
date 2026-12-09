@@ -7,8 +7,6 @@ package vista;
 import controlador.OperacionControlador;
 import controlador.OperacionControlador.EventoProcesamiento;
 import dao.CuentaDAO;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -27,35 +25,17 @@ import utilidades.FormateadorMoneda;
  */
 public class PanelOperaciones extends javax.swing.JPanel {
 
-    public interface BloqueoExterno {
-        void cambiarEstado(boolean bloquear);
-    }
-
-    private final OperacionControlador controlador;
-    private final CuentaDAO cuentaDAO;
-    private final List<Cuenta> cuentasActivas;
-    private BloqueoExterno bloqueoExterno;
-    private Runnable alActualizarDatos;
+    private final OperacionControlador controlador = new OperacionControlador();
+    private final CuentaDAO cuentaDAO = new CuentaDAO();
+    private final List<Cuenta> cuentasActivas = new ArrayList<>();
 
     /**
      * Creates new form PanelOperaciones
      */
     public PanelOperaciones() {
-        this.controlador = new OperacionControlador();
-        this.cuentaDAO = new CuentaDAO();
-        this.cuentasActivas = new ArrayList<>();
         initComponents();
-        configurarEventos();
         actualizarCamposSegunTipo();
         cargarCuentas();
-    }
-
-    public void setBloqueoExterno(BloqueoExterno bloqueoExterno) {
-        this.bloqueoExterno = bloqueoExterno;
-    }
-
-    public void setAlActualizarDatos(Runnable alActualizarDatos) {
-        this.alActualizarDatos = alActualizarDatos;
     }
 
     public void cargarCuentas() {
@@ -89,159 +69,33 @@ public class PanelOperaciones extends javax.swing.JPanel {
         }
     }
 
-    private void configurarEventos() {
-        cmbTipoOperacion.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                actualizarCamposSegunTipo();
-            }
-        });
-
-        btnEjecutarOperacion.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                ejecutarOperacionIndividual();
-            }
-        });
-
-        btnAgregarSolicitud.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                agregarSolicitudACola();
-            }
-        });
-
-        btnQuitarSolicitud.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                quitarSolicitudSeleccionada();
-            }
-        });
-
-        btnProcesarSolicitudes.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                procesarSolicitudesEnHilos();
-            }
-        });
-    }
-
     private void actualizarCamposSegunTipo() {
         TipoOperacion tipo = obtenerTipoSeleccionado();
-        if (tipo == TipoOperacion.DEPOSITO) {
-            cmbCuentaOrigen.setEnabled(false);
+        boolean deposito = tipo == TipoOperacion.DEPOSITO;
+        boolean retiro = tipo == TipoOperacion.RETIRO;
+        boolean transferencia = tipo == TipoOperacion.TRANSFERENCIA;
+
+        cmbCuentaOrigen.setEnabled(!deposito);
+        cmbCuentaDestino.setEnabled(!retiro);
+
+        if (deposito) {
             cmbCuentaOrigen.setSelectedIndex(0);
-            cmbCuentaDestino.setEnabled(true);
-            chkSimularError.setSelected(false);
-            chkSimularError.setEnabled(false);
-        } else if (tipo == TipoOperacion.RETIRO) {
-            cmbCuentaOrigen.setEnabled(true);
-            cmbCuentaDestino.setEnabled(false);
+        } else if (retiro) {
             cmbCuentaDestino.setSelectedIndex(0);
+        }
+
+        if (!transferencia) {
             chkSimularError.setSelected(false);
-            chkSimularError.setEnabled(false);
-        } else {
-            cmbCuentaOrigen.setEnabled(true);
-            cmbCuentaDestino.setEnabled(true);
-            chkSimularError.setEnabled(true);
         }
+        chkSimularError.setEnabled(transferencia);
     }
 
-    private void ejecutarOperacionIndividual() {
-        try {
-            TipoOperacion tipo = obtenerTipoSeleccionado();
-            Cuenta origen = obtenerCuentaSeleccionada(cmbCuentaOrigen);
-            Cuenta destino = obtenerCuentaSeleccionada(cmbCuentaDestino);
-            Integer idOrigen = origen != null ? origen.getIdCuenta() : null;
-            Integer idDestino = destino != null ? destino.getIdCuenta() : null;
-            BigDecimal monto = controlador.parsearYValidarMonto(txtMonto.getText());
-            boolean simularError = tipo == TipoOperacion.TRANSFERENCIA && chkSimularError.isSelected();
-
-            String respuesta = controlador.ejecutarOperacion(
-                    tipo, idOrigen, idDestino, monto, simularError);
-
-            if (respuesta.startsWith("APLICADA:")) {
-                JOptionPane.showMessageDialog(this,
-                        respuesta.substring("APLICADA:".length()),
-                        "Operación aplicada",
-                        JOptionPane.INFORMATION_MESSAGE);
-                limpiarFormulario();
-            } else if (respuesta.startsWith("RECHAZADA:")) {
-                JOptionPane.showMessageDialog(this,
-                        respuesta.substring("RECHAZADA:".length()),
-                        "Operación rechazada",
-                        JOptionPane.WARNING_MESSAGE);
-            } else {
-                JOptionPane.showMessageDialog(this, respuesta, "Resultado", JOptionPane.INFORMATION_MESSAGE);
-            }
-
-            cargarCuentas();
-            notificarActualizacionExterna();
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,
-                    "Error al ejecutar la operación (se aplicó rollback): " + e.getMessage(),
-                    "Error de transacción",
-                    JOptionPane.ERROR_MESSAGE);
-            cargarCuentas();
-            notificarActualizacionExterna();
-        }
+    private TipoOperacion obtenerTipoSeleccionado() {
+        return TipoOperacion.valueOf((String) cmbTipoOperacion.getSelectedItem());
     }
 
-    private void agregarSolicitudACola() {
-        try {
-            TipoOperacion tipo = obtenerTipoSeleccionado();
-            Cuenta origen = obtenerCuentaSeleccionada(cmbCuentaOrigen);
-            Cuenta destino = obtenerCuentaSeleccionada(cmbCuentaDestino);
-            Integer idOrigen = origen != null ? origen.getIdCuenta() : null;
-            Integer idDestino = destino != null ? destino.getIdCuenta() : null;
-            String etiquetaOrigen = origen != null ? "Cuenta #" + origen.getIdCuenta() : "—";
-            String etiquetaDestino = destino != null ? "Cuenta #" + destino.getIdCuenta() : "—";
-            BigDecimal monto = controlador.parsearYValidarMonto(txtMonto.getText());
-
-            controlador.agregarSolicitud(
-                    tipo, idOrigen, etiquetaOrigen, idDestino, etiquetaDestino, monto);
-            refrescarTablaSolicitudes();
-            limpiarFormulario();
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
-        }
-    }
-
-    private void quitarSolicitudSeleccionada() {
-        int fila = tblSolicitudes.getSelectedRow();
-        try {
-            controlador.quitarSolicitud(fila);
-            refrescarTablaSolicitudes();
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
-        }
-    }
-
-    private void procesarSolicitudesEnHilos() {
-        try {
-            controlador.procesarEnHilos(new EventoProcesamiento() {
-                @Override
-                public void alCambiarBloqueo(boolean bloquear) {
-                    establecerBloqueoControles(bloquear);
-                }
-
-                @Override
-                public void alActualizarTabla() {
-                    refrescarTablaSolicitudes();
-                }
-
-                @Override
-                public void alFinalizar() {
-                    refrescarTablaSolicitudes();
-                    cargarCuentas();
-                    notificarActualizacionExterna();
-                }
-            });
-        } catch (IllegalStateException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
-        }
+    private BigDecimal obtenerMontoIngresado() {
+        return controlador.parsearYValidarMonto(txtMonto.getText());
     }
 
     private void establecerBloqueoControles(boolean bloquear) {
@@ -259,10 +113,6 @@ public class PanelOperaciones extends javax.swing.JPanel {
             cmbCuentaOrigen.setEnabled(false);
             cmbCuentaDestino.setEnabled(false);
             chkSimularError.setEnabled(false);
-        }
-
-        if (bloqueoExterno != null) {
-            bloqueoExterno.cambiarEstado(bloquear);
         }
     }
 
@@ -284,11 +134,6 @@ public class PanelOperaciones extends javax.swing.JPanel {
         }
     }
 
-    private TipoOperacion obtenerTipoSeleccionado() {
-        String seleccionado = (String) cmbTipoOperacion.getSelectedItem();
-        return TipoOperacion.valueOf(seleccionado);
-    }
-
     private Cuenta obtenerCuentaSeleccionada(javax.swing.JComboBox<String> combo) {
         int indice = combo.getSelectedIndex();
         if (indice <= 0 || indice - 1 >= cuentasActivas.size()) {
@@ -297,15 +142,127 @@ public class PanelOperaciones extends javax.swing.JPanel {
         return cuentasActivas.get(indice - 1);
     }
 
-    private void limpiarFormulario() {
+    private void ejecutarOperacionIndividual() {
+        try {
+            TipoOperacion tipo = obtenerTipoSeleccionado();
+            Cuenta origen = obtenerCuentaSeleccionada(cmbCuentaOrigen);
+            Cuenta destino = obtenerCuentaSeleccionada(cmbCuentaDestino);
+            BigDecimal monto = obtenerMontoIngresado();
+            boolean simularError = tipo == TipoOperacion.TRANSFERENCIA
+                    && chkSimularError.isSelected();
+
+            String respuesta = controlador.ejecutarOperacion(
+                    tipo,
+                    origen != null ? origen.getIdCuenta() : null,
+                    destino != null ? destino.getIdCuenta() : null,
+                    monto,
+                    simularError
+            );
+
+            mostrarResultadoOperacion(respuesta);
+            cargarCuentas();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            mostrarMensaje(e.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+        } catch (SQLException e) {
+            mostrarMensaje(
+                    "Error al ejecutar la operación (se aplicó rollback): " + e.getMessage(),
+                    "Error de transacción",
+                    JOptionPane.ERROR_MESSAGE
+            );
+            cargarCuentas();
+        }
+    }
+
+    private void mostrarResultadoOperacion(String respuesta) {
+        if (respuesta.startsWith("APLICADA:")) {
+            mostrarMensaje(
+                    respuesta.substring("APLICADA:".length()),
+                    "Operación aplicada",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            txtMonto.setText("");
+            chkSimularError.setSelected(false);
+        } else if (respuesta.startsWith("RECHAZADA:")) {
+            mostrarMensaje(
+                    respuesta.substring("RECHAZADA:".length()),
+                    "Operación rechazada",
+                    JOptionPane.WARNING_MESSAGE
+            );
+        } else {
+            mostrarMensaje(respuesta, "Resultado", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    private void agregarSolicitudACola() {
+        try {
+            TipoOperacion tipo = obtenerTipoSeleccionado();
+            Cuenta origen = obtenerCuentaSeleccionada(cmbCuentaOrigen);
+            Cuenta destino = obtenerCuentaSeleccionada(cmbCuentaDestino);
+            BigDecimal monto = obtenerMontoIngresado();
+            boolean simularError = tipo == TipoOperacion.TRANSFERENCIA
+                    && chkSimularError.isSelected();
+
+            controlador.agregarSolicitud(
+                    tipo,
+                    origen != null ? origen.getIdCuenta() : null,
+                    crearEtiquetaCuenta(origen),
+                    destino != null ? destino.getIdCuenta() : null,
+                    crearEtiquetaCuenta(destino),
+                    monto,
+                    simularError
+            );
+
+            refrescarTablaSolicitudes();
+            limpiarMonto();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            mostrarMensaje(e.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private String crearEtiquetaCuenta(Cuenta cuenta) {
+        return cuenta == null ? "—" : "Cuenta #" + cuenta.getIdCuenta();
+    }
+
+    private void quitarSolicitudSeleccionada() {
+        try {
+            controlador.quitarSolicitud(tblSolicitudes.getSelectedRow());
+            refrescarTablaSolicitudes();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            mostrarMensaje(e.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void procesarSolicitudesEnHilos() {
+        try {
+            controlador.procesarEnHilos(new EventoProcesamiento() {
+                @Override
+                public void alCambiarBloqueo(boolean bloquear) {
+                    establecerBloqueoControles(bloquear);
+                }
+
+                @Override
+                public void alActualizarTabla() {
+                    refrescarTablaSolicitudes();
+                }
+
+                @Override
+                public void alFinalizar() {
+                    refrescarTablaSolicitudes();
+                    cargarCuentas();
+                }
+            });
+        } catch (IllegalStateException e) {
+            mostrarMensaje(e.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void limpiarMonto() {
         txtMonto.setText("");
         chkSimularError.setSelected(false);
     }
 
-    private void notificarActualizacionExterna() {
-        if (alActualizarDatos != null) {
-            alActualizarDatos.run();
-        }
+    private void mostrarMensaje(String mensaje, String titulo, int tipo) {
+        JOptionPane.showMessageDialog(this, mensaje, titulo, tipo);
     }
 
     /**
@@ -346,6 +303,11 @@ public class PanelOperaciones extends javax.swing.JPanel {
         jLabel2.setText("Tipo de operación:");
 
         cmbTipoOperacion.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "DEPOSITO", "RETIRO", "TRANSFERENCIA" }));
+        cmbTipoOperacion.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbTipoOperacionActionPerformed(evt);
+            }
+        });
 
         chkSimularError.setText("Simular error en transferencia");
 
@@ -360,8 +322,18 @@ public class PanelOperaciones extends javax.swing.JPanel {
         jLabel5.setText("Monto (₡):");
 
         btnEjecutarOperacion.setText("Ejecutar operación");
+        btnEjecutarOperacion.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnEjecutarOperacionActionPerformed(evt);
+            }
+        });
 
         btnAgregarSolicitud.setText("Agregar solicitud");
+        btnAgregarSolicitud.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAgregarSolicitudActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlFormularioLayout = new javax.swing.GroupLayout(pnlFormulario);
         pnlFormulario.setLayout(pnlFormularioLayout);
@@ -437,8 +409,18 @@ public class PanelOperaciones extends javax.swing.JPanel {
         jScrollPane1.setViewportView(tblSolicitudes);
 
         btnQuitarSolicitud.setText("Quitar solicitud");
+        btnQuitarSolicitud.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnQuitarSolicitudActionPerformed(evt);
+            }
+        });
 
         btnProcesarSolicitudes.setText("Procesar solicitudes");
+        btnProcesarSolicitudes.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnProcesarSolicitudesActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout pnlSolicitudesLayout = new javax.swing.GroupLayout(pnlSolicitudes);
         pnlSolicitudes.setLayout(pnlSolicitudesLayout);
@@ -490,6 +472,26 @@ public class PanelOperaciones extends javax.swing.JPanel {
                 .addGap(20, 20, 20))
         );
     }// </editor-fold>//GEN-END:initComponents
+
+    private void cmbTipoOperacionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbTipoOperacionActionPerformed
+        actualizarCamposSegunTipo();
+    }//GEN-LAST:event_cmbTipoOperacionActionPerformed
+
+    private void btnEjecutarOperacionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEjecutarOperacionActionPerformed
+        ejecutarOperacionIndividual();
+    }//GEN-LAST:event_btnEjecutarOperacionActionPerformed
+
+    private void btnAgregarSolicitudActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAgregarSolicitudActionPerformed
+        agregarSolicitudACola();
+    }//GEN-LAST:event_btnAgregarSolicitudActionPerformed
+
+    private void btnQuitarSolicitudActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnQuitarSolicitudActionPerformed
+        quitarSolicitudSeleccionada();
+    }//GEN-LAST:event_btnQuitarSolicitudActionPerformed
+
+    private void btnProcesarSolicitudesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnProcesarSolicitudesActionPerformed
+        procesarSolicitudesEnHilos();
+    }//GEN-LAST:event_btnProcesarSolicitudesActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

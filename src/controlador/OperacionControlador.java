@@ -62,13 +62,21 @@ public class OperacionControlador {
 
     public synchronized SolicitudOperacion agregarSolicitud(TipoOperacion tipo, Integer idOrigen,
             String etiquetaOrigen, Integer idDestino, String etiquetaDestino, BigDecimal monto) {
+        return agregarSolicitud(tipo, idOrigen, etiquetaOrigen, idDestino,
+                etiquetaDestino, monto, false);
+    }
+
+    public synchronized SolicitudOperacion agregarSolicitud(TipoOperacion tipo, Integer idOrigen,
+            String etiquetaOrigen, Integer idDestino, String etiquetaDestino,
+            BigDecimal monto, boolean simularError) {
         asegurarNoProcesando();
         validarCuentas(tipo, idOrigen, idDestino);
         validarMonto(monto);
 
         SolicitudOperacion solicitud = new SolicitudOperacion(
                 consecutivo++, tipo, idOrigen, etiquetaOrigen,
-                idDestino, etiquetaDestino, monto, false);
+                idDestino, etiquetaDestino, monto,
+                tipo == TipoOperacion.TRANSFERENCIA && simularError);
         solicitudes.add(solicitud);
         return solicitud;
     }
