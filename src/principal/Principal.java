@@ -7,6 +7,7 @@ package principal;
 import conexion.ConexionBD;
 import java.sql.Connection;
 import java.sql.SQLException;
+import vista.FrmPrincipal;
 
 /**
  *
@@ -15,6 +16,7 @@ import java.sql.SQLException;
 public class Principal {
     
     public static void main(String[] args) {
+        java.awt.EventQueue.invokeLater(() -> new FrmPrincipal().setVisible(true));
 
         try (Connection con = ConexionBD.conectar()) {
 
