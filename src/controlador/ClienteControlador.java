@@ -67,6 +67,13 @@ public class ClienteControlador {
                 || cliente.getCorreo().trim().isEmpty()) {
             throw new IllegalArgumentException("Escribe el correo electrónico.");
         }
+        
+        String correo = cliente.getCorreo().trim();
+
+         if (!correo.contains("@") || !correo.substring(correo.indexOf("@")).contains(".")) {
+             
+            throw new IllegalArgumentException("Escribe un correo válido.");
+             }
     }
     
 }
