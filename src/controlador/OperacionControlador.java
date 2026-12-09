@@ -1,6 +1,7 @@
 package controlador;
 
 import dao.OperacionBancariaDAO;
+import dao.CuentaDAO;
 import hilos.TrabajadorBancario;
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -12,6 +13,7 @@ import java.util.concurrent.CountDownLatch;
 import javax.swing.SwingUtilities;
 import modelo.SolicitudOperacion;
 import modelo.TipoOperacion;
+import modelo.Cuenta;
 
 public class OperacionControlador {
 
@@ -24,9 +26,14 @@ public class OperacionControlador {
     private static final BigDecimal MAX_MONTO = new BigDecimal("9999999999999.99");
 
     private final OperacionBancariaDAO dao = new OperacionBancariaDAO();
+    private final CuentaDAO cuentaDAO = new CuentaDAO();
     private final List<SolicitudOperacion> solicitudes = new ArrayList<>();
     private int consecutivo = 1;
     private boolean procesando = false;
+
+    public List<Cuenta> listarCuentasActivas() throws SQLException {
+        return cuentaDAO.listarActivas();
+    }
 
     public BigDecimal parsearYValidarMonto(String texto) {
         if (texto == null || texto.isBlank()) {
@@ -60,6 +67,17 @@ public class OperacionControlador {
         }
     }
 
+    public synchronized String ejecutarOperacion(TipoOperacion tipo, Cuenta origen,
+            Cuenta destino, String textoMonto, boolean simularError) throws SQLException {
+        return ejecutarOperacion(
+                tipo,
+                obtenerIdCuenta(origen),
+                obtenerIdCuenta(destino),
+                parsearYValidarMonto(textoMonto),
+                simularError
+        );
+    }
+
     public synchronized SolicitudOperacion agregarSolicitud(TipoOperacion tipo, Integer idOrigen,
             String etiquetaOrigen, Integer idDestino, String etiquetaDestino, BigDecimal monto) {
         return agregarSolicitud(tipo, idOrigen, etiquetaOrigen, idDestino,
@@ -79,6 +97,19 @@ public class OperacionControlador {
                 tipo == TipoOperacion.TRANSFERENCIA && simularError);
         solicitudes.add(solicitud);
         return solicitud;
+    }
+
+    public synchronized SolicitudOperacion agregarSolicitud(TipoOperacion tipo,
+            Cuenta origen, Cuenta destino, String textoMonto, boolean simularError) {
+        return agregarSolicitud(
+                tipo,
+                obtenerIdCuenta(origen),
+                crearEtiquetaCuenta(origen),
+                obtenerIdCuenta(destino),
+                crearEtiquetaCuenta(destino),
+                parsearYValidarMonto(textoMonto),
+                simularError
+        );
     }
 
     public synchronized void quitarSolicitud(int fila) {
@@ -214,6 +245,14 @@ public class OperacionControlador {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("Seleccione una cuenta " + lado + " válida.");
         }
+    }
+
+    private Integer obtenerIdCuenta(Cuenta cuenta) {
+        return cuenta == null ? null : cuenta.getIdCuenta();
+    }
+
+    private String crearEtiquetaCuenta(Cuenta cuenta) {
+        return cuenta == null ? "—" : "Cuenta #" + cuenta.getIdCuenta();
     }
 
     private void validarMonto(BigDecimal monto) {
