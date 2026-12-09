@@ -32,7 +32,7 @@ public class PanelHistorial extends javax.swing.JPanel {
         
     }
     
-    private void cargarMovimientos(String numeroCuenta) {
+    public void cargarMovimientos(String numeroCuenta) {
     try {
         ArrayList<Movimiento> movimientos =
                 controlador.listarMovimientos(numeroCuenta);
@@ -154,8 +154,8 @@ public class PanelHistorial extends javax.swing.JPanel {
                                     .addComponent(txtNumeroCuenta, javax.swing.GroupLayout.PREFERRED_SIZE, 160, javax.swing.GroupLayout.PREFERRED_SIZE)))))
                     .addGroup(layout.createSequentialGroup()
                         .addGap(18, 18, 18)
-                        .addComponent(scpHistorial, javax.swing.GroupLayout.PREFERRED_SIZE, 545, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(168, Short.MAX_VALUE))
+                        .addComponent(scpHistorial, javax.swing.GroupLayout.PREFERRED_SIZE, 1394, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(210, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)

@@ -16,8 +16,24 @@ public class FrmPrincipal extends javax.swing.JFrame {
      * Creates new form FrmPrincipal
      */
     public FrmPrincipal() {
-        initComponents();
-    }
+    initComponents();
+
+    jTabbedPane1.addChangeListener(e -> {
+        int pestana = jTabbedPane1.getSelectedIndex();
+
+        if (pestana == 0) {
+            panelClientes1.cargarClientes();
+        } else if (pestana == 1) {
+            panelCuentas1.cargarClientes();
+        } else if (pestana == 2) {
+            panelHistorial1.cargarMovimientos("");
+        } else if (pestana == 3) {
+            panelOperaciones1.cargarCuentas();
+        }
+    });
+}
+    
+    
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -32,6 +48,7 @@ public class FrmPrincipal extends javax.swing.JFrame {
         panelClientes1 = new vista.PanelClientes();
         panelCuentas1 = new vista.PanelCuentas();
         panelHistorial1 = new vista.PanelHistorial();
+        panelOperaciones1 = new vista.PanelOperaciones();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("Sistema Bancario");
@@ -40,6 +57,7 @@ public class FrmPrincipal extends javax.swing.JFrame {
         jTabbedPane1.addTab("Clientes", panelClientes1);
         jTabbedPane1.addTab("Cuentas", panelCuentas1);
         jTabbedPane1.addTab("Historial", panelHistorial1);
+        jTabbedPane1.addTab("Operaciones", panelOperaciones1);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -87,5 +105,6 @@ public class FrmPrincipal extends javax.swing.JFrame {
     private vista.PanelClientes panelClientes1;
     private vista.PanelCuentas panelCuentas1;
     private vista.PanelHistorial panelHistorial1;
+    private vista.PanelOperaciones panelOperaciones1;
     // End of variables declaration//GEN-END:variables
 }
