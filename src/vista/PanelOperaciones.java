@@ -31,106 +31,8 @@ public class PanelOperaciones extends javax.swing.JPanel {
      */
     public PanelOperaciones() {
         initComponents();
-        actualizarCamposSegunTipo();
+        cmbTipoOperacionActionPerformed(null);
         cargarCuentas();
-    }
-
-    public void cargarCuentas() {
-        try {
-            List<Cuenta> todas = controlador.listarCuentasActivas();
-            cuentasActivas.clear();
-            cuentasActivas.addAll(todas);
-
-            DefaultComboBoxModel<String> modeloOrigen = new DefaultComboBoxModel<>();
-            DefaultComboBoxModel<String> modeloDestino = new DefaultComboBoxModel<>();
-            modeloOrigen.addElement("Seleccione una cuenta");
-            modeloDestino.addElement("Seleccione una cuenta");
-
-            for (Cuenta cuenta : todas) {
-                String texto = cuenta.getIdCuenta()
-                        + " - " + cuenta.getNombreCliente()
-                        + " (" + FormateadorMoneda.formatear(cuenta.getSaldo()) + ")";
-                modeloOrigen.addElement(texto);
-                modeloDestino.addElement(texto);
-            }
-
-            cmbCuentaOrigen.setModel(modeloOrigen);
-            cmbCuentaDestino.setModel(modeloDestino);
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,
-                    "No se pudieron cargar las cuentas: " + e.getMessage(),
-                    "Error de conexión",
-                    JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
-    private void actualizarCamposSegunTipo() {
-        TipoOperacion tipo = obtenerTipoSeleccionado();
-        boolean deposito = tipo == TipoOperacion.DEPOSITO;
-        boolean retiro = tipo == TipoOperacion.RETIRO;
-        boolean transferencia = tipo == TipoOperacion.TRANSFERENCIA;
-
-        cmbCuentaOrigen.setEnabled(!deposito);
-        cmbCuentaDestino.setEnabled(!retiro);
-
-        if (deposito) {
-            cmbCuentaOrigen.setSelectedIndex(0);
-        } else if (retiro) {
-            cmbCuentaDestino.setSelectedIndex(0);
-        }
-
-        if (!transferencia) {
-            chkSimularError.setSelected(false);
-        }
-        chkSimularError.setEnabled(transferencia);
-    }
-
-    private TipoOperacion obtenerTipoSeleccionado() {
-        return TipoOperacion.valueOf((String) cmbTipoOperacion.getSelectedItem());
-    }
-
-    private void establecerBloqueoControles(boolean bloquear) {
-        boolean habilitar = !bloquear;
-        cmbTipoOperacion.setEnabled(habilitar);
-        btnEjecutarOperacion.setEnabled(habilitar);
-        btnAgregarSolicitud.setEnabled(habilitar);
-        btnQuitarSolicitud.setEnabled(habilitar);
-        btnProcesarSolicitudes.setEnabled(habilitar);
-        txtMonto.setEnabled(habilitar);
-
-        if (habilitar) {
-            actualizarCamposSegunTipo();
-        } else {
-            cmbCuentaOrigen.setEnabled(false);
-            cmbCuentaDestino.setEnabled(false);
-            chkSimularError.setEnabled(false);
-        }
-    }
-
-    private void refrescarTablaSolicitudes() {
-        DefaultTableModel modelo = (DefaultTableModel) tblSolicitudes.getModel();
-        modelo.setRowCount(0);
-
-        for (SolicitudOperacion s : controlador.getSolicitudes()) {
-            modelo.addRow(new Object[]{
-                s.getId(),
-                s.getTipo(),
-                s.getEtiquetaCuentaOrigen(),
-                s.getEtiquetaCuentaDestino(),
-                FormateadorMoneda.formatear(s.getMonto()),
-                s.getEstado(),
-                s.getResultado(),
-                s.getNombreHilo()
-            });
-        }
-    }
-
-    private Cuenta obtenerCuentaSeleccionada(javax.swing.JComboBox<String> combo) {
-        int indice = combo.getSelectedIndex();
-        if (indice <= 0 || indice - 1 >= cuentasActivas.size()) {
-            return null;
-        }
-        return cuentasActivas.get(indice - 1);
     }
 
     /**
@@ -321,8 +223,102 @@ public class PanelOperaciones extends javax.swing.JPanel {
         );
     }// </editor-fold>//GEN-END:initComponents
 
+    public void cargarCuentas() {
+        try {
+            List<Cuenta> todas = controlador.listarCuentasActivas();
+            cuentasActivas.clear();
+            cuentasActivas.addAll(todas);
+
+            DefaultComboBoxModel<String> modeloOrigen = new DefaultComboBoxModel<>();
+            DefaultComboBoxModel<String> modeloDestino = new DefaultComboBoxModel<>();
+            modeloOrigen.addElement("Seleccione una cuenta");
+            modeloDestino.addElement("Seleccione una cuenta");
+
+            for (Cuenta cuenta : todas) {
+                String texto = cuenta.getIdCuenta()
+                        + " - " + cuenta.getNombreCliente()
+                        + " (" + FormateadorMoneda.formatear(cuenta.getSaldo()) + ")";
+                modeloOrigen.addElement(texto);
+                modeloDestino.addElement(texto);
+            }
+
+            cmbCuentaOrigen.setModel(modeloOrigen);
+            cmbCuentaDestino.setModel(modeloDestino);
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "No se pudieron cargar las cuentas: " + e.getMessage(),
+                    "Error de conexión",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private TipoOperacion obtenerTipoSeleccionado() {
+        return TipoOperacion.valueOf((String) cmbTipoOperacion.getSelectedItem());
+    }
+
+    private void establecerBloqueoControles(boolean bloquear) {
+        boolean habilitar = !bloquear;
+        cmbTipoOperacion.setEnabled(habilitar);
+        btnEjecutarOperacion.setEnabled(habilitar);
+        btnAgregarSolicitud.setEnabled(habilitar);
+        btnQuitarSolicitud.setEnabled(habilitar);
+        btnProcesarSolicitudes.setEnabled(habilitar);
+        txtMonto.setEnabled(habilitar);
+
+        if (habilitar) {
+            cmbTipoOperacionActionPerformed(null);
+        } else {
+            cmbCuentaOrigen.setEnabled(false);
+            cmbCuentaDestino.setEnabled(false);
+            chkSimularError.setEnabled(false);
+        }
+    }
+
+    private void refrescarTablaSolicitudes() {
+        DefaultTableModel modelo = (DefaultTableModel) tblSolicitudes.getModel();
+        modelo.setRowCount(0);
+
+        for (SolicitudOperacion solicitud : controlador.getSolicitudes()) {
+            modelo.addRow(new Object[]{
+                solicitud.getId(),
+                solicitud.getTipo(),
+                solicitud.getEtiquetaCuentaOrigen(),
+                solicitud.getEtiquetaCuentaDestino(),
+                FormateadorMoneda.formatear(solicitud.getMonto()),
+                solicitud.getEstado(),
+                solicitud.getResultado(),
+                solicitud.getNombreHilo()
+            });
+        }
+    }
+
+    private Cuenta obtenerCuentaSeleccionada(javax.swing.JComboBox<String> combo) {
+        int indice = combo.getSelectedIndex();
+        if (indice <= 0 || indice - 1 >= cuentasActivas.size()) {
+            return null;
+        }
+        return cuentasActivas.get(indice - 1);
+    }
+
     private void cmbTipoOperacionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbTipoOperacionActionPerformed
-        actualizarCamposSegunTipo();
+        TipoOperacion tipo = obtenerTipoSeleccionado();
+        boolean deposito = tipo == TipoOperacion.DEPOSITO;
+        boolean retiro = tipo == TipoOperacion.RETIRO;
+        boolean transferencia = tipo == TipoOperacion.TRANSFERENCIA;
+
+        cmbCuentaOrigen.setEnabled(!deposito);
+        cmbCuentaDestino.setEnabled(!retiro);
+
+        if (deposito) {
+            cmbCuentaOrigen.setSelectedIndex(0);
+        } else if (retiro) {
+            cmbCuentaDestino.setSelectedIndex(0);
+        }
+
+        if (!transferencia) {
+            chkSimularError.setSelected(false);
+        }
+        chkSimularError.setEnabled(transferencia);
     }//GEN-LAST:event_cmbTipoOperacionActionPerformed
 
     private void btnEjecutarOperacionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEjecutarOperacionActionPerformed
