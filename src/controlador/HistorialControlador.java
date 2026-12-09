@@ -4,10 +4,24 @@
  */
 package controlador;
 
+import dao.MovimientosDAO;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import modelo.Movimiento;
+
 /**
  *
  * @author ElectrickS
  */
 public class HistorialControlador {
+    
+     private final MovimientosDAO movimientosDAO = new MovimientosDAO();
+
+    public ArrayList<Movimiento> listarMovimientos(String numeroCuenta)
+            throws SQLException {
+        return movimientosDAO.listarMovimientos(numeroCuenta);
+    }
+    
+    
     
 }

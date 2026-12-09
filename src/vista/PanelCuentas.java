@@ -4,18 +4,109 @@
  */
 package vista;
 
+import controlador.CuentaControlador;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+import modelo.Cliente;
+import modelo.Cuenta;
+import utilidades.FormateadorMoneda;
+
+
+
 /**
  *
  * @author ElectrickS
  */
 public class PanelCuentas extends javax.swing.JPanel {
+    
+    private final CuentaControlador controlador = new CuentaControlador();
+private ArrayList<Cliente> clientesDisponibles = new ArrayList<>();
+private ArrayList<Cuenta> cuentasEnTabla = new ArrayList<>();
+private boolean cargandoClientes = false;
+    
+    
 
     /**
      * Creates new form PanelCuentas
      */
     public PanelCuentas() {
         initComponents();
+        cargarClientes();
+       
     }
+    
+    private void cargarClientes() {
+    try {
+        clientesDisponibles = controlador.listarClientes();
+
+        cargandoClientes = true;
+        cmbCliente.removeAllItems();
+
+        for (Cliente cliente : clientesDisponibles) {
+            cmbCliente.addItem(
+                    cliente.getNombre() + " - " + cliente.getIdentificacion()
+            );
+        }
+
+        if (!clientesDisponibles.isEmpty()) {
+            cmbCliente.setSelectedIndex(0);
+        }
+
+        cargandoClientes = false;
+        cargarCuentasDelCliente();
+    } catch (Exception e) {
+        cargandoClientes = false;
+        JOptionPane.showMessageDialog(this, "No se pudieron cargar los clientes");
+    }
+}
+
+private void cargarCuentasDelCliente() {
+    int indice = cmbCliente.getSelectedIndex();
+
+    if (indice < 0 || indice >= clientesDisponibles.size()) {
+        mostrarCuentas(new ArrayList<>());
+        return;
+    }
+
+    try {
+        Cliente cliente = clientesDisponibles.get(indice);
+        mostrarCuentas(
+                controlador.listarCuentasDeCliente(cliente.getIdCliente())
+        );
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this, "No se pudieron cargar las cuentas");
+    }
+}
+
+private void mostrarCuentas(ArrayList<Cuenta> cuentas) {
+    cuentasEnTabla = cuentas;
+    DefaultTableModel modelo = (DefaultTableModel) tblCuentas.getModel();
+    modelo.setRowCount(0);
+
+    DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    for (Cuenta cuenta : cuentas) {
+        String fecha = "";
+
+        if (cuenta.getFechaApertura() != null) {
+            fecha = cuenta.getFechaApertura().format(formatoFecha);
+        }
+
+        modelo.addRow(new Object[]{
+            cuenta.getIdCuenta(),
+            cuenta.getNumeroCuenta(),
+            cuenta.getNombreCliente(),
+            FormateadorMoneda.formatear(cuenta.getSaldo()),
+            fecha,
+            cuenta.getEstado()
+        });
+    }
+}
+    
+   
+
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -26,19 +117,166 @@ public class PanelCuentas extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        lblTituloCuentas = new javax.swing.JLabel();
+        jLabel2 = new javax.swing.JLabel();
+        cmbCliente = new javax.swing.JComboBox<>();
+        btnCrearCuenta = new javax.swing.JButton();
+        btnCerrarCuenta = new javax.swing.JButton();
+        scpCuentas = new javax.swing.JScrollPane();
+        tblCuentas = new javax.swing.JTable();
+
+        lblTituloCuentas.setBackground(new java.awt.Color(31, 58, 95));
+        lblTituloCuentas.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        lblTituloCuentas.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloCuentas.setText("Gestión de cuentas bancarias");
+        lblTituloCuentas.setOpaque(true);
+
+        jLabel2.setText("Seleccionar cliente");
+
+        cmbCliente.addActionListener(this::cmbClienteActionPerformed);
+
+        btnCrearCuenta.setText("Crear cuenta");
+        btnCrearCuenta.addActionListener(this::btnCrearCuentaActionPerformed);
+
+        btnCerrarCuenta.setText("Cerrar cuenta");
+        btnCerrarCuenta.addActionListener(this::btnCerrarCuentaActionPerformed);
+
+        tblCuentas.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null}
+            },
+            new String [] {
+                "Cuenta", "Número de cuenta", "Propietario", "Saldo", "Fecha de apertura", "Estado"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        scpCuentas.setViewportView(tblCuentas);
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(scpCuentas, javax.swing.GroupLayout.PREFERRED_SIZE, 703, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addGroup(layout.createSequentialGroup()
+                        .addContainerGap()
+                        .addComponent(lblTituloCuentas))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(17, 17, 17)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addComponent(btnCrearCuenta)
+                            .addComponent(jLabel2))
+                        .addGap(18, 18, 18)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addComponent(cmbCliente, javax.swing.GroupLayout.PREFERRED_SIZE, 181, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(btnCerrarCuenta))))
+                .addContainerGap(100, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(lblTituloCuentas)
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel2)
+                    .addComponent(cmbCliente, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnCrearCuenta)
+                    .addComponent(btnCerrarCuenta))
+                .addGap(39, 39, 39)
+                .addComponent(scpCuentas, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
+    private void cmbClienteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbClienteActionPerformed
+        if (!cargandoClientes) {
+    cargarCuentasDelCliente();
+}
+    }//GEN-LAST:event_cmbClienteActionPerformed
+
+    private void btnCrearCuentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCrearCuentaActionPerformed
+        int indice = cmbCliente.getSelectedIndex();
+
+if (indice < 0 || indice >= clientesDisponibles.size()) {
+    JOptionPane.showMessageDialog(this, "Primero registra y selecciona un cliente");
+    return;
+}
+
+try {
+    Cliente cliente = clientesDisponibles.get(indice);
+    controlador.crearCuenta(cliente.getIdCliente());
+
+    JOptionPane.showMessageDialog(this, "Cuenta creada correctamente");
+    cargarCuentasDelCliente();
+} catch (Exception e) {
+    JOptionPane.showMessageDialog(this, "No se pudo crear la cuenta revisa la conexión");
+}
+    }//GEN-LAST:event_btnCrearCuentaActionPerformed
+
+    private void btnCerrarCuentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCerrarCuentaActionPerformed
+        int fila = tblCuentas.getSelectedRow();
+
+if (fila < 0) {
+    JOptionPane.showMessageDialog(this, "Selecciona una cuenta de la tabla para cerrarla");
+    return;
+}
+
+fila = tblCuentas.convertRowIndexToModel(fila);
+
+if (fila >= cuentasEnTabla.size()) {
+    return;
+}
+
+Cuenta cuenta = cuentasEnTabla.get(fila);
+
+int respuesta = JOptionPane.showConfirmDialog(
+        this,
+        "Quieres cerrar la cuenta seleccionada",
+        "Confirmar cierre",
+        JOptionPane.YES_NO_OPTION
+);
+
+if (respuesta == JOptionPane.YES_OPTION) {
+    try {
+        if (controlador.cerrarCuenta(cuenta.getIdCuenta())) {
+            JOptionPane.showMessageDialog(this, "Cuenta cerrada correctamente");
+            cargarCuentasDelCliente();
+        } else {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No se pudo cerrar la cuenta porque debe tener saldo cero y estar activa"
+            );
+        }
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this, "No se pudo cerrar la cuenta");
+    }
+}
+    }//GEN-LAST:event_btnCerrarCuentaActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnCerrarCuenta;
+    private javax.swing.JButton btnCrearCuenta;
+    private javax.swing.JComboBox<String> cmbCliente;
+    private javax.swing.JLabel jLabel2;
+    private javax.swing.JLabel lblTituloCuentas;
+    private javax.swing.JScrollPane scpCuentas;
+    private javax.swing.JTable tblCuentas;
     // End of variables declaration//GEN-END:variables
 }

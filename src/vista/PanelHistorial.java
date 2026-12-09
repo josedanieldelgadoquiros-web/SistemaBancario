@@ -4,18 +4,78 @@
  */
 package vista;
 
+import controlador.HistorialControlador;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import javax.swing.JOptionPane;
+import javax.swing.table.DefaultTableModel;
+import modelo.Movimiento;
+import utilidades.FormateadorMoneda;
+
+
+
 /**
  *
  * @author ElectrickS
  */
 public class PanelHistorial extends javax.swing.JPanel {
-
+    
+    private final HistorialControlador controlador = new HistorialControlador();
+    
+   
     /**
      * Creates new form PanelHistorial
      */
     public PanelHistorial() {
         initComponents();
+        cargarMovimientos("");
+        
     }
+    
+    private void cargarMovimientos(String numeroCuenta) {
+    try {
+        ArrayList<Movimiento> movimientos =
+                controlador.listarMovimientos(numeroCuenta);
+
+        DefaultTableModel modelo =
+                (DefaultTableModel) tblMovimientos.getModel();
+        modelo.setRowCount(0);
+
+        DateTimeFormatter formatoFecha =
+                DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+        for (Movimiento movimiento : movimientos) {
+            String fecha = "";
+
+            if (movimiento.getFecha() != null) {
+                fecha = movimiento.getFecha().format(formatoFecha);
+            }
+
+            String origen = movimiento.getNumeroOrigen() == null
+                    ? "-"
+                    : movimiento.getNumeroOrigen();
+
+            String destino = movimiento.getNumeroDestino() == null
+                    ? "-"
+                    : movimiento.getNumeroDestino();
+
+            modelo.addRow(new Object[]{
+                movimiento.getIdMovimiento(),
+                movimiento.getTipo(),
+                origen,
+                destino,
+                FormateadorMoneda.formatear(movimiento.getMonto()),
+                fecha,
+                movimiento.getEstado(),
+                movimiento.getDetalle()
+            });
+        }
+    } catch (Exception e) {
+        JOptionPane.showMessageDialog(this, "No se pudieron cargar los movimientos");
+    }
+}
+    
+    
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -26,19 +86,117 @@ public class PanelHistorial extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        lblTituloHistorial = new javax.swing.JLabel();
+        lblNumeroCuenta = new javax.swing.JLabel();
+        txtNumeroCuenta = new javax.swing.JTextField();
+        btnMostrarTodos = new javax.swing.JButton();
+        btnBuscar = new javax.swing.JButton();
+        scpHistorial = new javax.swing.JScrollPane();
+        tblMovimientos = new javax.swing.JTable();
+
+        lblTituloHistorial.setBackground(new java.awt.Color(31, 58, 95));
+        lblTituloHistorial.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        lblTituloHistorial.setForeground(new java.awt.Color(255, 255, 255));
+        lblTituloHistorial.setText("Historial de movimientos");
+        lblTituloHistorial.setOpaque(true);
+
+        lblNumeroCuenta.setText("Número de cuenta");
+
+        txtNumeroCuenta.addActionListener(this::txtNumeroCuentaActionPerformed);
+
+        btnMostrarTodos.setText("Mostrar todos");
+        btnMostrarTodos.addActionListener(this::btnMostrarTodosActionPerformed);
+
+        btnBuscar.setText("Buscar");
+        btnBuscar.addActionListener(this::btnBuscarActionPerformed);
+
+        tblMovimientos.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null}
+            },
+            new String [] {
+                "ID", "Tipo", "Origen", "Destino", "Monto", "Fecha", "Estado", "Detalle"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        scpHistorial.setViewportView(tblMovimientos);
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                        .addGroup(javax.swing.GroupLayout.Alignment.LEADING, layout.createSequentialGroup()
+                            .addGap(17, 17, 17)
+                            .addComponent(lblTituloHistorial))
+                        .addGroup(layout.createSequentialGroup()
+                            .addGap(18, 18, 18)
+                            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                .addGroup(layout.createSequentialGroup()
+                                    .addComponent(btnMostrarTodos)
+                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                    .addComponent(btnBuscar))
+                                .addGroup(layout.createSequentialGroup()
+                                    .addComponent(lblNumeroCuenta)
+                                    .addGap(18, 18, 18)
+                                    .addComponent(txtNumeroCuenta, javax.swing.GroupLayout.PREFERRED_SIZE, 160, javax.swing.GroupLayout.PREFERRED_SIZE)))))
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(18, 18, 18)
+                        .addComponent(scpHistorial, javax.swing.GroupLayout.PREFERRED_SIZE, 545, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(168, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(lblTituloHistorial)
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblNumeroCuenta)
+                    .addComponent(txtNumeroCuenta, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(31, 31, 31)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(btnMostrarTodos)
+                    .addComponent(btnBuscar))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 32, Short.MAX_VALUE)
+                .addComponent(scpHistorial, javax.swing.GroupLayout.PREFERRED_SIZE, 344, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(19, 19, 19))
         );
     }// </editor-fold>//GEN-END:initComponents
 
+    private void txtNumeroCuentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtNumeroCuentaActionPerformed
+        cargarMovimientos(txtNumeroCuenta.getText().trim());
+    }//GEN-LAST:event_txtNumeroCuentaActionPerformed
+
+    private void btnMostrarTodosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMostrarTodosActionPerformed
+        txtNumeroCuenta.setText("");
+        cargarMovimientos("");
+    }//GEN-LAST:event_btnMostrarTodosActionPerformed
+
+    private void btnBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarActionPerformed
+        cargarMovimientos(txtNumeroCuenta.getText().trim());
+    }//GEN-LAST:event_btnBuscarActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnBuscar;
+    private javax.swing.JButton btnMostrarTodos;
+    private javax.swing.JLabel lblNumeroCuenta;
+    private javax.swing.JLabel lblTituloHistorial;
+    private javax.swing.JScrollPane scpHistorial;
+    private javax.swing.JTable tblMovimientos;
+    private javax.swing.JTextField txtNumeroCuenta;
     // End of variables declaration//GEN-END:variables
 }

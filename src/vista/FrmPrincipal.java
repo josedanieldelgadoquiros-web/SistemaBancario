@@ -28,17 +28,30 @@ public class FrmPrincipal extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        jTabbedPane1 = new javax.swing.JTabbedPane();
+        panelClientes1 = new vista.PanelClientes();
+        panelCuentas1 = new vista.PanelCuentas();
+        panelHistorial1 = new vista.PanelHistorial();
+
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("Sistema Bancario");
+        setExtendedState(6);
+
+        jTabbedPane1.addTab("Clientes", panelClientes1);
+        jTabbedPane1.addTab("Cuentas", panelCuentas1);
+        jTabbedPane1.addTab("Historial", panelHistorial1);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
+            .addComponent(jTabbedPane1, javax.swing.GroupLayout.Alignment.TRAILING)
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addComponent(jTabbedPane1)
+                .addContainerGap())
         );
 
         pack();
@@ -70,5 +83,9 @@ public class FrmPrincipal extends javax.swing.JFrame {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JTabbedPane jTabbedPane1;
+    private vista.PanelClientes panelClientes1;
+    private vista.PanelCuentas panelCuentas1;
+    private vista.PanelHistorial panelHistorial1;
     // End of variables declaration//GEN-END:variables
 }
